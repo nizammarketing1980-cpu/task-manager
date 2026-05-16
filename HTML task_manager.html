@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Taskly - Modern Task Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #090d16;
+            color: #f8fafc;
+        }
+        .phone-mockup {
+            width: 340px;
+            height: 600px;
+            border: 10px solid #1e293b;
+            border-radius: 0px;
+            background-color: #0f172a;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .inner-screen {
+            width: 320px;
+            height: 580px;
+            position: relative;
+            overflow: hidden;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .task-item {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .task-item.completed {
+            opacity: 0.55;
+            transform: scale(0.97);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 0px;
+            height: 0px;
+            background: transparent;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(15px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.35s ease-out forwards;
+        }
+        .fab-shadow {
+            box-shadow: 0 8px 20px rgba(139, 92, 246, 0.4);
+        }
+        #taskModal {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(100%);
+        }
+        #taskModal.active {
+            transform: translateY(0);
+        }
+        .category-chip.active {
+            background-color: #8b5cf6;
+            color: white;
+            border-color: #8b5cf6;
+        }
+        @media (max-width: 480px) {
+            .phone-mockup {
+                width: 100vw;
+                height: 100vh;
+                border: none;
+                box-shadow: none;
+            }
+            .inner-screen {
+                width: 100vw;
+                height: 100vh;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="phone-mockup">
+        <div class="inner-screen flex flex-col bg-slate-950">
+            
+            <header class="p-4 pt-6 flex justify-between items-center shrink-0">
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">My Tasks</h1>
+                    <p id="currentDate" class="text-slate-400 text-xs">Loading date...</p>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-500 to-fuchsia-500 flex items-center justify-center border border-slate-700 overflow-hidden">
+                     <img src="https://placehold.co/100x100/8b5cf6/ffffff?text=U" alt="Profile" class="w-full h-full object-cover">
+                </div>
+            </header>
+
+            <div class="px-4 mb-4 shrink-0">
+                <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between">
+                    <div class="flex flex-col">
+                        <span class="text-slate-400 text-[10px] font-semibold uppercase tracking-wider">Today's Progress</span>
+                        <span id="progressText" class="text-xl font-black mt-0.5 text-violet-400">0%</span>
+                        <span class="text-[10px] text-slate-500 mt-0.5" id="taskRatioText">0 of 0 completed</span>
+                    </div>
+                    <div class="relative w-12 h-12">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                            <path class="text-slate-800" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path id="progressCircle" class="text-violet-500 transition-all duration-700 ease-out" stroke-dasharray="0, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-4 mb-3 overflow-x-auto custom-scrollbar flex space-x-2 whitespace-nowrap shrink-0">
+                <button onclick="filterTasks('All')" class="category-chip active px-3.5 py-1.5 rounded-xl glass-card text-xs font-medium transition-all" data-category="All">All</button>
+                <button onclick="filterTasks('Work')" class="category-chip px-3.5 py-1.5 rounded-xl glass-card text-xs font-medium text-slate-400 border-transparent" data-category="Work">Work</button>
+                <button onclick="filterTasks('Personal')" class="category-chip px-3.5 py-1.5 rounded-xl glass-card text-xs font-medium text-slate-400 border-transparent" data-category="Personal">Personal</button>
+                <button onclick="filterTasks('Shopping')" class="category-chip px-3.5 py-1.5 rounded-xl glass-card text-xs font-medium text-slate-400 border-transparent" data-category="Shopping">Shopping</button>
+                <button onclick="filterTasks('Health')" class="category-chip px-3.5 py-1.5 rounded-xl glass-card text-xs font-medium text-slate-400 border-transparent" data-category="Health">Health</button>
+            </div>
+
+            <main class="flex-grow px-4 pb-16 overflow-y-auto custom-scrollbar" id="taskList">
+                <div id="emptyState" class="flex flex-col items-center justify-center py-16 text-center opacity-60">
+                    <i data-lucide="clipboard-list" class="w-12 h-12 mb-3 text-slate-700"></i>
+                    <p class="text-slate-400 text-xs">No tasks found.<br>Tap '+' to create one!</p>
+                </div>
+            </main>
+
+            <button onclick="toggleModal(true)" class="absolute bottom-4 right-4 w-11 h-11 bg-violet-600 rounded-xl flex items-center justify-center text-white fab-shadow z-30 hover:bg-violet-700 transition-transform active:scale-95">
+                <i data-lucide="plus" class="w-6 h-6"></i>
+            </button>
+
+            <div id="modalOverlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity duration-300">
+                <div id="taskModal" class="absolute bottom-0 left-0 right-0 bg-slate-900 border-t border-slate-800 rounded-t-3xl p-5 flex flex-col z-50">
+                    <div class="w-8 h-1 bg-slate-700 rounded-full mx-auto mb-5"></div>
+                    
+                    <h2 class="text-base font-bold mb-4 text-slate-200">New Task</h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-[10px] uppercase font-bold text-slate-500 mb-1.5 block">Title</label>
+                            <input type="text" id="taskInput" placeholder="What needs to be done?" class="w-full bg-slate-800/60 border border-slate-700 rounded-xl p-3 text-xs focus:outline-none focus:ring-1 focus:ring-violet-500 transition-all text-white">
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] uppercase font-bold text-slate-500 mb-1.5 block">Category</label>
+                            <div class="flex flex-wrap gap-1.5" id="modalCategories">
+                                <button onclick="selectModalCategory('Work')" class="modal-cat-btn px-3 py-1.5 rounded-lg border border-slate-700 text-[11px] transition-all" data-cat="Work">Work</button>
+                                <button onclick="selectModalCategory('Personal')" class="modal-cat-btn px-3 py-1.5 rounded-lg border border-slate-700 text-[11px] transition-all" data-cat="Personal">Personal</button>
+                                <button onclick="selectModalCategory('Shopping')" class="modal-cat-btn px-3 py-1.5 rounded-lg border border-slate-700 text-[11px] transition-all" data-cat="Shopping">Shopping</button>
+                                <button onclick="selectModalCategory('Health')" class="modal-cat-btn px-3 py-1.5 rounded-lg border border-slate-700 text-[11px] transition-all" data-cat="Health">Health</button>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2.5 pt-2">
+                            <button onclick="toggleModal(false)" class="flex-1 py-3 rounded-xl bg-slate-800 text-xs font-semibold hover:bg-slate-700 transition-colors">Cancel</button>
+                            <button onclick="addTask()" class="flex-1 py-3 rounded-xl bg-violet-600 text-xs font-semibold hover:bg-violet-700 transition-colors fab-shadow">Save</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        let currentFilter = 'All';
+        let selectedModalCat = 'Personal';
+
+        window.onload = () => {
+            updateDate();
+            renderTasks();
+            lucide.createIcons();
+            selectModalCategory('Personal');
+        };
+
+        function updateDate() {
+            const options = { weekday: 'long', month: 'short', day: 'numeric' };
+            document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', options);
+        }
+
+        function toggleModal(show) {
+            const overlay = document.getElementById('modalOverlay');
+            const modal = document.getElementById('taskModal');
+            
+            if (show) {
+                overlay.classList.remove('hidden');
+                setTimeout(() => {
+                    overlay.classList.add('opacity-100');
+                    modal.classList.add('active');
+                }, 10);
+                document.getElementById('taskInput').focus();
+            } else {
+                modal.classList.remove('active');
+                overlay.classList.remove('opacity-100');
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function selectModalCategory(cat) {
+            selectedModalCat = cat;
+            document.querySelectorAll('.modal-cat-btn').forEach(btn => {
+                if(btn.dataset.cat === cat) {
+                    btn.classList.add('bg-violet-600', 'border-violet-600', 'text-white');
+                    btn.classList.remove('border-slate-700');
+                } else {
+                    btn.classList.remove('bg-violet-600', 'border-violet-600', 'text-white');
+                    btn.classList.add('border-slate-700');
+                }
+            });
+        }
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const text = input.value.trim();
+            
+            if (!text) return;
+
+            const newTask = {
+                id: Date.now(),
+                text: text,
+                category: selectedModalCat,
+                completed: false,
+                createdAt: new Date()
+            };
+
+            tasks.unshift(newTask);
+            saveAndRender();
+            input.value = '';
+            toggleModal(false);
+        }
+
+        function toggleTask(id) {
+            tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+            saveAndRender();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveAndRender();
+        }
+
+        function filterTasks(cat) {
+            currentFilter = cat;
+            document.querySelectorAll('.category-chip').forEach(btn => {
+                if(btn.dataset.category === cat) {
+                    btn.classList.add('active', 'text-white');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('active', 'text-white');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+            renderTasks();
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('taskList');
+            const filtered = currentFilter === 'All' ? tasks : tasks.filter(t => t.category === currentFilter);
+            
+            const completedCount = tasks.filter(t => t.completed).length;
+            const progress = tasks.length ? Math.round((completedCount / tasks.length) * 100) : 0;
+            
+            document.getElementById('progressText').innerText = progress + '%';
+            document.getElementById('taskRatioText').innerText = completedCount + ' of ' + tasks.length + ' done';
+            document.getElementById('progressCircle').setAttribute('stroke-dasharray', progress + ', 100');
+
+            list.querySelectorAll('.task-item').forEach(el => el.remove());
+
+            if (filtered.length === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                return;
+            } else {
+                document.getElementById('emptyState').classList.add('hidden');
+            }
+
+            filtered.forEach((task, index) => {
+                const item = document.createElement('div');
+                item.className = `task-item animate-slide-up glass-card rounded-xl p-3 mb-2.5 flex items-center justify-between group ${task.completed ? 'completed' : ''}`;
+                item.style.animationDelay = (index * 0.04) + 's';
+                
+                const catColors = {
+                    Work: 'bg-blue-500/20 text-blue-400',
+                    Personal: 'bg-emerald-500/20 text-emerald-400',
+                    Shopping: 'bg-amber-500/20 text-amber-400',
+                    Health: 'bg-rose-500/20 text-rose-400'
+                };
+
+                item.innerHTML = `
+                    <div class="flex items-center space-x-3 flex-grow cursor-pointer" onclick="toggleTask(${task.id})">
+                        <div class="relative w-5 h-5 shrink-0">
+                            <div class="checkmark w-5 h-5 rounded-md border border-slate-600 flex items-center justify-center transition-all ${task.completed ? 'bg-violet-500 border-violet-500' : ''}">
+                                ${task.completed ? '<i data-lucide="check" class="w-3.5 h-3.5 text-white"></i>' : ''}
+                            </div>
+                        </div>
+                        <div class="flex flex-col min-w-0 pr-2">
+                            <span class="font-medium text-[13px] truncate ${task.completed ? 'line-through text-slate-500' : 'text-slate-200'}">${task.text}</span>
+                            <span class="text-[9px] px-1.5 py-0.5 mt-0.5 rounded font-bold uppercase w-fit ${catColors[task.category] || 'bg-slate-700 text-slate-400'}">
+                                ${task.category}
+                            </span>
+                        </div>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteTask(${task.id})" class="text-slate-600 hover:text-rose-500 p-1.5 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                `;
+                list.appendChild(item);
+            });
+
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
